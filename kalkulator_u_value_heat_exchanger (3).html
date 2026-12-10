@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator U-Value Heat Exchanger</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Quicksand, Nunito & Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Nunito:wght@400;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        display: ['Quicksand', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        aqua: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi Gelembung Air Latar Belakang */
+        .bubbles-container {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -60px;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), rgba(56, 189, 248, 0.25));
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) translateX(0) scale(1);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.75;
+            }
+            85% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(-115vh) translateX(25px) scale(1.1);
+                opacity: 0;
+            }
+        }
+
+        /* Animasi Mengambang untuk Maskot Tetesan Air */
+        @keyframes bounceSlow {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-7px) rotate(2deg); }
+        }
+        .cute-float {
+            animation: bounceSlow 3.5s ease-in-out infinite;
+        }
+
+        /* Ombak Air Dekoratif */
+        .wave-bg {
+            background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
+        }
+
+        /* Hilangkan panah default pada input number agar lebih bersih */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.5;
+        }
+
+        /* Styling Pecahan Matematika HTML */
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            font-size: 0.88em;
+            line-height: 1.15;
+        }
+        .math-frac > span:first-child {
+            border-bottom: 1.5px solid #0369a1;
+            padding: 0 4px 1px 4px;
+            text-align: center;
+        }
+        .math-frac > span:last-child {
+            padding: 1px 4px 0 4px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="wave-bg min-h-screen text-slate-700 relative selection:bg-sky-300 selection:text-sky-900">
+
+    <!-- Latar Belakang Gelembung Air Imut -->
+    <div class="bubbles-container" id="bubbles-bg"></div>
+
+    <!-- Kontainer Utama -->
+    <div class="relative z-10 max-w-6xl mx-auto px-4 py-6 sm:py-10">
+
+        <!-- Header & Maskot Tetesan Air -->
+        <header class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-7 shadow-xl shadow-sky-500/15 border-2 border-white mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4 text-center md:text-left">
+                <!-- SVG Maskot Tetesan Air Lucu -->
+                <div class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 cute-float">
+                    <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                        <defs>
+                            <linearGradient id="dropGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- Badan Tetesan Air -->
+                        <path d="M60 10 C60 10 20 58 20 82 C20 104 38 114 60 114 C82 114 100 104 100 82 C100 58 60 10 60 10 Z" fill="url(#dropGrad)" stroke="#ffffff" stroke-width="4"/>
+                        <!-- Kilau Air -->
+                        <ellipse cx="42" cy="64" rx="6" ry="12" transform="rotate(-25 42 64)" fill="rgba(255,255,255,0.6)"/>
+                        <!-- Mata Imut -->
+                        <circle cx="47" cy="80" r="5" fill="#0f172a"/>
+                        <circle cx="45.5" cy="78.5" r="1.8" fill="#ffffff"/>
+                        <circle cx="73" cy="80" r="5" fill="#0f172a"/>
+                        <circle cx="71.5" cy="78.5" r="1.8" fill="#ffffff"/>
+                        <!-- Pipi Merona -->
+                        <ellipse cx="38" cy="87" rx="5" ry="3" fill="#fda4af" opacity="0.85"/>
+                        <ellipse cx="82" cy="87" rx="5" ry="3" fill="#fda4af" opacity="0.85"/>
+                        <!-- Senyum -->
+                        <path d="M53 87 Q60 94 67 87" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold mb-1">
+                        <i class="fa-solid fa-droplet text-sky-500"></i> Kalkulator Termodinamika
+                    </div>
+                    <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-sky-900 tracking-tight">
+                        <span class="text-sky-500">Heat Exchanger</span> U-Value
+                    </h1>
+                    <p class="text-sm text-slate-500 font-medium">Hitung Laju Perpindahan Panas, ΔT<sub>LMTD</sub>, dan Koefisien U-Value secara instan!</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Cepat -->
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button onclick="fillSampleData()" class="px-4 py-2.5 bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold text-xs sm:text-sm rounded-2xl transition flex items-center gap-2 shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Contoh Data
+                </button>
+                <button onclick="resetForm()" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm rounded-2xl transition flex items-center gap-2 shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-rotate-right"></i> Reset
+                </button>
+            </div>
+        </header>
+
+        <!-- Bagian Identitas Kelompok -->
+        <section class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg shadow-sky-500/10 border-2 border-white mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-3">
+                    <h2 class="font-display text-lg font-bold text-sky-800 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-users"></i>
+                        </span>
+                        Identitas & Anggota Kelompok
+                    </h2>
+                    <input type="text" id="group-name" value="Kelompok 5" oninput="calculate()" placeholder="Nama Kelompok" class="bg-sky-50 border border-sky-200 focus:border-sky-500 rounded-xl px-3 py-1 text-xs font-extrabold text-sky-700 focus:outline-none w-32 sm:w-40">
+                </div>
+                <button onclick="addMember()" class="text-xs font-bold px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white rounded-xl transition flex items-center gap-1 shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-plus"></i> Tambah Anggota
+                </button>
+            </div>
+            
+            <div id="group-members-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Anggota kelompok -->
+                <div class="flex items-center gap-2 bg-sky-50/80 border border-sky-200 rounded-2xl px-3 py-2">
+                    <span class="text-sky-500 font-bold text-sm">1.</span>
+                    <input type="text" placeholder="Nama Anggota 1" value="Zaskia Shafira" oninput="calculate()" class="bg-transparent w-full text-sm font-semibold text-slate-700 focus:outline-none">
+                </div>
+                <div class="flex items-center gap-2 bg-sky-50/80 border border-sky-200 rounded-2xl px-3 py-2">
+                    <span class="text-sky-500 font-bold text-sm">2.</span>
+                    <input type="text" placeholder="Nama Anggota 2" value="Nadiya Andini Pasha" oninput="calculate()" class="bg-transparent w-full text-sm font-semibold text-slate-700 focus:outline-none">
+                </div>
+                <div class="flex items-center gap-2 bg-sky-50/80 border border-sky-200 rounded-2xl px-3 py-2">
+                    <span class="text-sky-500 font-bold text-sm">3.</span>
+                    <input type="text" placeholder="Nama Anggota 3" value="Agan Muhammad Darda" oninput="calculate()" class="bg-transparent w-full text-sm font-semibold text-slate-700 focus:outline-none">
+                </div>
+            </div>
+        </section>
+
+        <!-- Grid Utama: Form Input (Kiri) & Hasil Output (Kanan) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- KOLOM INPUT (7 Kolom di layar besar) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Kartu 1: Jenis Aliran & Luas Kontak -->
+                <div class="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg shadow-sky-500/10 border-2 border-white">
+                    <h3 class="font-display text-lg font-bold text-sky-800 mb-4 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-arrows-left-right"></i>
+                        </span>
+                        1. Konfigurasi Penukar Kalor
+                    </h3>
+
+                    <!-- Pilihan Counter Flow / Parallel Flow -->
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Pilih Jenis Aliran</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                        <!-- Counter Flow Card -->
+                        <button type="button" id="btn-counter" onclick="setFlowType('counter')" class="flow-btn active-flow p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50/40 text-center transition flex flex-col items-center gap-2 cursor-pointer shadow-sm">
+                            <div>
+                                <div class="font-display font-extrabold text-base text-rose-950">Counter Flow</div>
+                                <div class="text-xs font-semibold text-rose-500">Aliran Berlawanan Arah</div>
+                            </div>
+                            <div class="w-full bg-white/90 rounded-2xl p-2 border border-rose-100">
+                                <svg viewBox="0 0 280 86" class="w-full h-auto">
+                                    <text x="26" y="31" font-size="11" font-weight="800" font-style="italic" fill="#be123c" text-anchor="middle">T<tspan dy="2" font-size="8.5">h,in</tspan></text>
+                                    <text x="26" y="65" font-size="11" font-weight="800" font-style="italic" fill="#0284c7" text-anchor="middle">T<tspan dy="2" font-size="8.5">c,out</tspan></text>
+                                    <rect x="52" y="10" width="176" height="66" rx="14" fill="#fff1f2" fill-opacity="0.45" stroke="#fda4af" stroke-width="2"/>
+                                    <line x1="52" y1="43" x2="228" y2="43" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4"/>
+                                    <line x1="66" y1="27" x2="206" y2="27" stroke="#f43f5e" stroke-width="3.2" stroke-linecap="round"/>
+                                    <polygon points="215,27 204,21 204,33" fill="#f43f5e"/>
+                                    <line x1="214" y1="60" x2="74" y2="60" stroke="#0ea5e9" stroke-width="3.2" stroke-linecap="round"/>
+                                    <polygon points="65,60 76,54 76,66" fill="#0ea5e9"/>
+                                    <text x="254" y="31" font-size="11" font-weight="800" font-style="italic" fill="#be123c" text-anchor="middle">T<tspan dy="2" font-size="8.5">h,out</tspan></text>
+                                    <text x="254" y="65" font-size="11" font-weight="800" font-style="italic" fill="#0284c7" text-anchor="middle">T<tspan dy="2" font-size="8.5">c,in</tspan></text>
+                                </svg>
+                            </div>
+                        </button>
+
+                        <!-- Parallel Flow Card -->
+                        <button type="button" id="btn-parallel" onclick="setFlowType('parallel')" class="flow-btn p-3.5 rounded-2xl border-2 border-rose-200 bg-white hover:bg-rose-50/30 text-center transition flex flex-col items-center gap-2 cursor-pointer">
+                            <div>
+                                <div class="font-display font-extrabold text-base text-rose-950">Parallel Flow</div>
+                                <div class="text-xs font-semibold text-rose-500">Aliran Searah (Co-current)</div>
+                            </div>
+                            <div class="w-full bg-white/90 rounded-2xl p-2 border border-rose-100">
+                                <svg viewBox="0 0 280 86" class="w-full h-auto">
+                                    <text x="26" y="31" font-size="11" font-weight="800" font-style="italic" fill="#be123c" text-anchor="middle">T<tspan dy="2" font-size="8.5">h,in</tspan></text>
+                                    <text x="26" y="65" font-size="11" font-weight="800" font-style="italic" fill="#0284c7" text-anchor="middle">T<tspan dy="2" font-size="8.5">c,in</tspan></text>
+                                    <rect x="52" y="10" width="176" height="66" rx="14" fill="#fff1f2" fill-opacity="0.45" stroke="#fda4af" stroke-width="2"/>
+                                    <line x1="52" y1="43" x2="228" y2="43" stroke="#fb7185" stroke-width="2" stroke-dasharray="5,4"/>
+                                    <line x1="66" y1="27" x2="206" y2="27" stroke="#f43f5e" stroke-width="3.2" stroke-linecap="round"/>
+                                    <polygon points="215,27 204,21 204,33" fill="#f43f5e"/>
+                                    <line x1="66" y1="60" x2="206" y2="60" stroke="#0ea5e9" stroke-width="3.2" stroke-linecap="round"/>
+                                    <polygon points="215,60 204,54 204,66" fill="#0ea5e9"/>
+                                    <text x="254" y="31" font-size="11" font-weight="800" font-style="italic" fill="#be123c" text-anchor="middle">T<tspan dy="2" font-size="8.5">h,out</tspan></text>
+                                    <text x="254" y="65" font-size="11" font-weight="800" font-style="italic" fill="#0284c7" text-anchor="middle">T<tspan dy="2" font-size="8.5">c,out</tspan></text>
+                                </svg>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Luas Kontak Efektif -->
+                    <div>
+                        <label for="area" class="block text-sm font-bold text-slate-700 mb-1.5">
+                            Luas Kontak Efektif (<i>A</i>)
+                        </label>
+                        <div class="relative">
+                            <input type="number" step="any" id="area" value="0.5" placeholder="Contoh: 0.5" oninput="calculate()" class="w-full bg-sky-50/70 border-2 border-sky-200 focus:border-sky-500 rounded-2xl px-4 py-3 pr-16 font-bold text-slate-800 focus:outline-none transition">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-extrabold text-sky-600 bg-sky-100 px-2.5 py-1 rounded-lg">m<sup>2</sup></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kartu 2: Fluida Dingin -->
+                <div class="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg shadow-sky-500/10 border-2 border-cyan-200">
+                    <h3 class="font-display text-lg font-bold text-cyan-700 mb-4 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-snowflake"></i>
+                        </span>
+                        2. Data Fluida Dingin (Cold Fluid)
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Temp Masuk Dingin -->
+                        <div>
+                            <label for="tc_in" class="block text-xs font-bold text-slate-600 mb-1">Temperatur Masuk (<i>T<sub>c,in</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="tc_in" value="25" placeholder="25" oninput="calculate()" class="w-full bg-cyan-50/60 border-2 border-cyan-200 focus:border-cyan-500 rounded-2xl px-4 py-2.5 pr-12 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-cyan-700">°C</span>
+                            </div>
+                        </div>
+
+                        <!-- Temp Keluar Dingin -->
+                        <div>
+                            <label for="tc_out" class="block text-xs font-bold text-slate-600 mb-1">Temperatur Keluar (<i>T<sub>c,out</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="tc_out" value="40" placeholder="40" oninput="calculate()" class="w-full bg-cyan-50/60 border-2 border-cyan-200 focus:border-cyan-500 rounded-2xl px-4 py-2.5 pr-12 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-cyan-700">°C</span>
+                            </div>
+                        </div>
+
+                        <!-- Debit Fluida Dingin -->
+                        <div>
+                            <label for="qc_lpm" class="block text-xs font-bold text-slate-600 mb-1">Debit Aliran (<i>Q<sub>c</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="qc_lpm" value="4" placeholder="4" oninput="calculate()" class="w-full bg-cyan-50/60 border-2 border-cyan-200 focus:border-cyan-500 rounded-2xl px-4 py-2.5 pr-20 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-cyan-700 bg-cyan-100 px-2 py-0.5 rounded-md">L/menit</span>
+                            </div>
+                        </div>
+
+                        <!-- Massa Jenis Fluida Dingin -->
+                        <div>
+                            <label for="rho_c" class="block text-xs font-bold text-slate-600 mb-1">Massa Jenis (<i>ρ<sub>c</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="rho_c" value="997" placeholder="997" oninput="calculate()" class="w-full bg-cyan-50/60 border-2 border-cyan-200 focus:border-cyan-500 rounded-2xl px-4 py-2.5 pr-16 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-cyan-700">kg/m<sup>3</sup></span>
+                            </div>
+                        </div>
+
+                        <!-- Kalor Jenis Fluida Dingin -->
+                        <div class="sm:col-span-2">
+                            <label for="cp_c" class="block text-xs font-bold text-slate-600 mb-1">Kalor Jenis (<i>C<sub>p,c</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="cp_c" value="4180" placeholder="4180" oninput="calculate()" class="w-full bg-cyan-50/60 border-2 border-cyan-200 focus:border-cyan-500 rounded-2xl px-4 py-2.5 pr-20 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-cyan-700">J/kg·K</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kartu 3: Fluida Panas -->
+                <div class="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg shadow-sky-500/10 border-2 border-amber-200">
+                    <h3 class="font-display text-lg font-bold text-amber-600 mb-4 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-fire-flame-curved"></i>
+                        </span>
+                        3. Data Fluida Panas (Hot Fluid)
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Temp Masuk Panas -->
+                        <div>
+                            <label for="th_in" class="block text-xs font-bold text-slate-600 mb-1">Temperatur Masuk (<i>T<sub>h,in</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="th_in" value="80" placeholder="80" oninput="calculate()" class="w-full bg-amber-50/60 border-2 border-amber-200 focus:border-amber-500 rounded-2xl px-4 py-2.5 pr-12 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-amber-700">°C</span>
+                            </div>
+                        </div>
+
+                        <!-- Info Temp Keluar Panas Otomatis -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Temp. Keluar (<i>T<sub>h,out</sub></i> - Terhitung)</label>
+                            <div class="relative">
+                                <input type="text" id="th_out_display" readonly value="Otomatis dari Neraca Panas" class="w-full bg-slate-100 border-2 border-slate-200 rounded-2xl px-4 py-2.5 font-bold text-slate-500 text-xs sm:text-sm cursor-not-allowed">
+                            </div>
+                        </div>
+
+                        <!-- Debit Fluida Panas -->
+                        <div>
+                            <label for="qh_lpm" class="block text-xs font-bold text-slate-600 mb-1">Debit Aliran (<i>Q<sub>h</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="qh_lpm" value="5" placeholder="5" oninput="calculate()" class="w-full bg-amber-50/60 border-2 border-amber-200 focus:border-amber-500 rounded-2xl px-4 py-2.5 pr-20 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">L/menit</span>
+                            </div>
+                        </div>
+
+                        <!-- Massa Jenis Fluida Panas -->
+                        <div>
+                            <label for="rho_h" class="block text-xs font-bold text-slate-600 mb-1">Massa Jenis (<i>ρ<sub>h</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="rho_h" value="995" placeholder="995" oninput="calculate()" class="w-full bg-amber-50/60 border-2 border-amber-200 focus:border-amber-500 rounded-2xl px-4 py-2.5 pr-16 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-amber-700">kg/m<sup>3</sup></span>
+                            </div>
+                        </div>
+
+                        <!-- Kalor Jenis Fluida Panas -->
+                        <div class="sm:col-span-2">
+                            <label for="cp_h" class="block text-xs font-bold text-slate-600 mb-1">Kalor Jenis (<i>C<sub>p,h</sub></i>)</label>
+                            <div class="relative">
+                                <input type="number" step="any" id="cp_h" value="4178" placeholder="4178" oninput="calculate()" class="w-full bg-amber-50/60 border-2 border-amber-200 focus:border-amber-500 rounded-2xl px-4 py-2.5 pr-20 font-bold text-slate-800 focus:outline-none">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-amber-700">J/kg·K</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KOLOM OUTPUT (5 Kolom di layar besar) -->
+            <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-6">
+
+                <!-- Kotak Peringatan / Error Termodinamika -->
+                <div id="alert-box" class="hidden bg-rose-50 border-2 border-rose-300 text-rose-700 p-4 rounded-3xl shadow-md flex items-start gap-3">
+                    <i class="fa-solid fa-circle-exclamation text-rose-500 text-xl mt-0.5"></i>
+                    <div class="text-xs sm:text-sm font-semibold" id="alert-message"></div>
+                </div>
+
+                <!-- Kartu Utama Hasil Perhitungan -->
+                <div class="bg-gradient-to-br from-sky-500 to-blue-600 text-white rounded-3xl p-6 shadow-xl shadow-sky-600/25 border-2 border-sky-300 relative overflow-hidden">
+                    <!-- Dekorasi Gelembung Sudut -->
+                    <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 pointer-events-none"></div>
+                    <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
+
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="font-display text-xl font-extrabold flex items-center gap-2">
+                            <i class="fa-solid fa-sparkles text-amber-300"></i> Hasil Perhitungan
+                        </h3>
+                        <span id="status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-sm">
+                            Menunggu Input
+                        </span>
+                    </div>
+
+                    <!-- Output Utama: U-Value -->
+                    <div class="bg-white/15 backdrop-blur-md rounded-2xl p-4 mb-4 border border-white/25">
+                        <div class="text-xs font-bold uppercase tracking-wider text-sky-100 mb-1">
+                            Overall Heat Transfer Coefficient (<i>U</i>)
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="res-u-value" class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">0.00</span>
+                            <span class="text-sm font-bold text-sky-100">W/m<sup>2</sup>·K</span>
+                        </div>
+                    </div>
+
+                    <!-- Output 2 & 3: Q dan LMTD -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                        <div class="bg-white/15 backdrop-blur-md rounded-2xl p-4 border border-white/20">
+                            <div class="text-xs font-bold text-sky-100 mb-1">Laju Penukaran Panas (<i>Q̇</i>)</div>
+                            <div class="font-display text-xl sm:text-2xl font-extrabold" id="res-q-watt">0.00</div>
+                            <div class="text-xs font-semibold text-sky-200 mt-0.5" id="res-q-kw">0.000 kW</div>
+                        </div>
+
+                        <div class="bg-white/15 backdrop-blur-md rounded-2xl p-4 border border-white/20">
+                            <div class="text-xs font-bold text-sky-100 mb-1">Beda Suhu Rata-rata (Δ<i>T<sub>LMTD</sub></i>)</div>
+                            <div class="font-display text-xl sm:text-2xl font-extrabold" id="res-lmtd">0.00</div>
+                            <div class="text-xs font-semibold text-sky-200 mt-0.5">°C (atau K)</div>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Parameter Antara -->
+                    <div class="bg-sky-900/30 rounded-2xl p-4 space-y-2 text-xs sm:text-sm">
+                        <div class="font-bold text-sky-200 uppercase text-[11px] tracking-wider mb-1">Parameter Antara (Otomatis)</div>
+                        <div class="flex justify-between">
+                            <span class="text-sky-100">Laju Massa Dingin (<i>ṁ<sub>c</sub></i>):</span>
+                            <span class="font-bold" id="res-mc">0.0000 kg/s</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sky-100">Laju Massa Panas (<i>ṁ<sub>h</sub></i>):</span>
+                            <span class="font-bold" id="res-mh">0.0000 kg/s</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sky-100">Temp. Keluar Panas (<i>T<sub>h,out</sub></i>):</span>
+                            <span class="font-bold" id="res-th-out">0.00 °C</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sky-100">Δ<i>T<sub>1</sub></i> & Δ<i>T<sub>2</sub></i>:</span>
+                            <span class="font-bold" id="res-dt12">0.0 / 0.0 °C</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Salin Laporan -->
+                    <button onclick="copyReport()" class="mt-5 w-full py-3 bg-white hover:bg-sky-50 text-sky-700 font-extrabold text-sm rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-copy"></i> <span id="copy-btn-text">Salin Hasil Perhitungan</span>
+                    </button>
+                </div>
+
+                <!-- Kartu Langkah Hitung Manual -->
+                <div class="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg shadow-sky-500/15 border-2 border-sky-200 relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-sky-100">
+                        <h4 class="font-display text-base sm:text-lg font-extrabold text-sky-900 flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-sm flex-shrink-0">
+                                <i class="fa-solid fa-calculator"></i>
+                            </span>
+                            Langkah Hitung Manual
+                        </h4>
+                        <button onclick="copyManualSteps()" class="px-3 py-1.5 bg-sky-100 hover:bg-sky-200 text-sky-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer flex-shrink-0">
+                            <i class="fa-solid fa-clipboard-check"></i> <span id="copy-steps-text">Salin Langkah</span>
+                        </button>
+                    </div>
+                    <pre id="manual-steps-box" class="font-mono text-xs sm:text-[13px] leading-relaxed text-slate-700 bg-sky-50/80 border border-sky-100 rounded-2xl p-4 whitespace-pre-wrap break-words">Memuat langkah perhitungan manual...</pre>
+                </div>
+
+                <!-- Kartu Panduan Rumus Singkat (Notasi HTML Rapi & Pecahan Bersih) -->
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-lg shadow-sky-500/10 border-2 border-white">
+                    <h4 class="font-display font-bold text-sky-800 text-sm mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-sky-500"></i> Catatan Rumus yang Digunakan
+                    </h4>
+                    <ul class="text-xs sm:text-sm text-slate-600 space-y-3 leading-relaxed">
+                        <li class="flex flex-wrap items-center gap-1">
+                            <span class="font-bold text-slate-700">• Laju Aliran Massa:</span>
+                            <span class="font-serif italic text-slate-800">ṁ</span> = <span class="font-serif italic text-slate-800">ρ</span> ×
+                            <span class="math-frac">
+                                <span><i>Q</i><sub>L/menit</sub></span>
+                                <span>1000 × 60</span>
+                            </span>
+                            <span class="text-slate-500">(kg/s)</span>
+                        </li>
+                        <li class="flex flex-wrap items-center gap-1">
+                            <span class="font-bold text-slate-700">• Laju Penukaran Panas:</span>
+                            <span class="font-serif italic text-slate-800">Q̇</span> = <i>ṁ<sub>c</sub></i> · <i>C<sub>p,c</sub></i> · (<i>T<sub>c,out</sub></i> − <i>T<sub>c,in</sub></i>)
+                        </li>
+                        <li class="flex flex-wrap items-center gap-1">
+                            <span class="font-bold text-slate-700">• Temp. Keluar Panas:</span>
+                            <i>T<sub>h,out</sub></i> = <i>T<sub>h,in</sub></i> −
+                            <span class="math-frac">
+                                <span><i>Q̇</i></span>
+                                <span><i>ṁ<sub>h</sub></i> · <i>C<sub>p,h</sub></i></span>
+                            </span>
+                        </li>
+                        <li class="flex flex-wrap items-center gap-1">
+                            <span class="font-bold text-slate-700">• LMTD:</span>
+                            Δ<i>T<sub>LMTD</sub></i> =
+                            <span class="math-frac">
+                                <span>Δ<i>T</i><sub>1</sub> − Δ<i>T</i><sub>2</sub></span>
+                                <span>ln(Δ<i>T</i><sub>1</sub> / Δ<i>T</i><sub>2</sub>)</span>
+                            </span>
+                        </li>
+                        <li class="flex flex-wrap items-center gap-1">
+                            <span class="font-bold text-slate-700">• U-Value:</span>
+                            <i>U</i> =
+                            <span class="math-frac">
+                                <span><i>Q̇</i></span>
+                                <span><i>A</i> · Δ<i>T<sub>LMTD</sub></i></span>
+                            </span>
+                            <span class="text-slate-500">(W/m<sup>2</sup>·K)</span>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer Imut -->
+        <footer class="text-center mt-10 text-xs font-bold text-sky-800/70">
+            Dibuat dengan <i class="fa-solid fa-droplet text-sky-500"></i> untuk Perhitungan Heat Exchanger
+        </footer>
+    </div>
+
+    <script>
+        // State jenis aliran default ('parallel' agar langsung cocok dengan data awal)
+        let flowType = 'parallel';
+
+        // Inisialisasi gelembung air latar belakang dan langsung hitung hasil awal saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('bubbles-bg');
+            const bubbleCount = 18;
+            for (let i = 0; i < bubbleCount; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                const size = Math.random() * 32 + 12;
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                bubble.style.left = `${Math.random() * 100}%`;
+                bubble.style.animationDuration = `${Math.random() * 10 + 8}s`;
+                bubble.style.animationDelay = `${Math.random() * 6}s`;
+                container.appendChild(bubble);
+            }
+
+            // Sinkronkan tampilan aliran awal dan jalankan perhitungan otomatis
+            setFlowType('parallel');
+        });
+
+        // Tambah anggota kelompok baru
+        function addMember() {
+            const list = document.getElementById('group-members-list');
+            const count = list.children.length + 1;
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-2 bg-sky-50/80 border border-sky-200 rounded-2xl px-3 py-2';
+            div.innerHTML = `
+                <span class="text-sky-500 font-bold text-sm">${count}.</span>
+                <input type="text" placeholder="Nama Anggota ${count}" oninput="calculate()" class="bg-transparent w-full text-sm font-semibold text-slate-700 focus:outline-none">
+                <button type="button" onclick="this.parentElement.remove(); reorderMembers(); calculate();" class="text-rose-400 hover:text-rose-600 text-xs px-1 cursor-pointer" title="Hapus">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            `;
+            list.appendChild(div);
+            calculate();
+        }
+
+        // Perbarui nomor urut anggota
+        function reorderMembers() {
+            const list = document.getElementById('group-members-list');
+            Array.from(list.children).forEach((item, idx) => {
+                item.querySelector('span').textContent = `${idx + 1}.`;
+            });
+        }
+
+        // Ubah jenis aliran Counter Flow / Parallel Flow
+        function setFlowType(type) {
+            flowType = type;
+            const btnCounter = document.getElementById('btn-counter');
+            const btnParallel = document.getElementById('btn-parallel');
+
+            if (type === 'counter') {
+                btnCounter.className = 'flow-btn active-flow p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50/40 text-center transition flex flex-col items-center gap-2 cursor-pointer shadow-sm';
+                btnParallel.className = 'flow-btn p-3.5 rounded-2xl border-2 border-rose-200 bg-white hover:bg-rose-50/30 text-center transition flex flex-col items-center gap-2 cursor-pointer';
+            } else {
+                btnParallel.className = 'flow-btn active-flow p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50/40 text-center transition flex flex-col items-center gap-2 cursor-pointer shadow-sm';
+                btnCounter.className = 'flow-btn p-3.5 rounded-2xl border-2 border-rose-200 bg-white hover:bg-rose-50/30 text-center transition flex flex-col items-center gap-2 cursor-pointer';
+            }
+            calculate();
+        }
+
+        // Format angka lokal Indonesia (koma sebagai desimal, titik sebagai pemisah ribuan)
+        function fmtID(num, decimals) {
+            return num.toLocaleString('id-ID', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // Ambil daftar anggota aktif
+        function getGroupInfo() {
+            const groupName = document.getElementById('group-name')?.value.trim() || 'Kelompok 5';
+            const inputs = document.querySelectorAll('#group-members-list input');
+            const members = Array.from(inputs)
+                .map(inp => inp.value.trim())
+                .filter(val => val.length > 0);
+            return {
+                groupName,
+                membersText: members.length > 0 ? members.join(', ') : '-'
+            };
+        }
+
+        // Fungsi utama perhitungan Heat Exchanger
+        function calculate() {
+            const area = parseFloat(document.getElementById('area').value);
+            const tcIn = parseFloat(document.getElementById('tc_in').value);
+            const tcOut = parseFloat(document.getElementById('tc_out').value);
+            const qcLpm = parseFloat(document.getElementById('qc_lpm').value);
+            const rhoC = parseFloat(document.getElementById('rho_c').value);
+            const cpC = parseFloat(document.getElementById('cp_c').value);
+
+            const thIn = parseFloat(document.getElementById('th_in').value);
+            const qhLpm = parseFloat(document.getElementById('qh_lpm').value);
+            const rhoH = parseFloat(document.getElementById('rho_h').value);
+            const cpH = parseFloat(document.getElementById('cp_h').value);
+
+            const alertBox = document.getElementById('alert-box');
+            const statusBadge = document.getElementById('status-badge');
+            const manualBox = document.getElementById('manual-steps-box');
+
+            // Cek kelengkapan input
+            const allInputs = [area, tcIn, tcOut, qcLpm, rhoC, cpC, thIn, qhLpm, rhoH, cpH];
+            if (allInputs.some(v => isNaN(v))) {
+                alertBox.classList.add('hidden');
+                statusBadge.textContent = 'Menunggu Input';
+                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-sm';
+                document.getElementById('th_out_display').value = 'Otomatis dari Neraca Panas';
+                manualBox.textContent = 'Lengkapi seluruh parameter input di sebelah kiri untuk menampilkan langkah perhitungan manual...';
+                resetDisplayValues();
+                return;
+            }
+
+            // Validasi nilai positif untuk dimensi & properti fisik
+            if (area <= 0 || qcLpm <= 0 || rhoC <= 0 || cpC <= 0 || qhLpm <= 0 || rhoH <= 0 || cpH <= 0) {
+                showError('Luas kontak, debit aliran, massa jenis, dan kalor jenis harus bernilai lebih besar dari 0.');
+                return;
+            }
+
+            // 1. Laju Aliran Massa (kg/s) -> L/menit dibagi 60.000 menjadi m3/s
+            const mc = (rhoC * qcLpm) / 60000;
+            const mh = (rhoH * qhLpm) / 60000;
+
+            // 2. Laju Penukaran Panas Q (Watt) berdasarkan fluida dingin
+            const qWatt = mc * cpC * (tcOut - tcIn);
+
+            if (qWatt <= 0) {
+                showError('Temperatur keluar fluida dingin (Tc,out) harus lebih tinggi daripada temperatur masuknya (Tc,in).');
+                return;
+            }
+
+            // 3. Temperatur Keluar Fluida Panas (Th,out) dari neraca energi Q_hot = Q_cold
+            const thOut = thIn - (qWatt / (mh * cpH));
+            document.getElementById('th_out_display').value = thOut.toFixed(2) + ' °C';
+
+            if (thIn <= tcIn) {
+                showError('Temperatur masuk fluida panas (Th,in) harus lebih tinggi daripada temperatur masuk fluida dingin (Tc,in).');
+                return;
+            }
+
+            // 4. Hitung Delta T1 dan Delta T2 berdasarkan tipe aliran
+            let dt1, dt2;
+            let dtFormula1, dtFormula2, dtSubst1, dtSubst2;
+
+            if (flowType === 'counter') {
+                dt1 = thIn - tcOut;
+                dt2 = thOut - tcIn;
+                dtFormula1 = 'Th,in−Tc,out';
+                dtSubst1 = `${thIn}−${tcOut}`;
+                dtFormula2 = 'Th,out−Tc,in';
+                dtSubst2 = `${fmtID(thOut, 3)}−${tcIn}`;
+            } else {
+                dt1 = thIn - tcIn;
+                dt2 = thOut - tcOut;
+                dtFormula1 = 'Th,in−Tc,in';
+                dtSubst1 = `${thIn}−${tcIn}`;
+                dtFormula2 = 'Th,out−Tc,out';
+                dtSubst2 = `${fmtID(thOut, 3)}−${tcOut}`;
+            }
+
+            if (dt1 <= 0 || dt2 <= 0) {
+                showError(`Terjadi temperature cross atau ketidaklayakan termodinamika (ΔT1 = ${dt1.toFixed(2)}°C, ΔT2 = ${dt2.toFixed(2)}°C). Periksa kembali debit atau temperatur fluida.`);
+                return;
+            }
+
+            // 5. Hitung Delta T LMTD
+            let lmtd;
+            if (Math.abs(dt1 - dt2) < 1e-6) {
+                lmtd = dt1;
+            } else {
+                lmtd = (dt1 - dt2) / Math.log(dt1 / dt2);
+            }
+
+            // 6. Hitung U-Value (W/m2.K)
+            const uValue = qWatt / (area * lmtd);
+
+            // Sembunyikan alert jika valid
+            alertBox.classList.add('hidden');
+            statusBadge.textContent = 'Valid & Terhitung';
+            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-400 text-emerald-950 shadow-sm';
+
+            // Update tampilan angka hasil
+            document.getElementById('res-u-value').textContent = uValue.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('res-q-watt').textContent = qWatt.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('res-q-kw').textContent = (qWatt / 1000).toLocaleString('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' kW';
+            document.getElementById('res-lmtd').textContent = lmtd.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            document.getElementById('res-mc').textContent = mc.toFixed(4) + ' kg/s';
+            document.getElementById('res-mh').textContent = mh.toFixed(4) + ' kg/s';
+            document.getElementById('res-th-out').textContent = thOut.toFixed(2) + ' °C';
+            document.getElementById('res-dt12').textContent = `${dt1.toFixed(1)} / ${dt2.toFixed(1)} °C`;
+
+            // Update Langkah Hitung Manual (hanya substitusi rumus & angka, selaras dengan tema biru cerah)
+            const stepsText = 
+`[1] Laju massa
+    ṁh = ${rhoH} × ${qhLpm}/60000 = ${fmtID(mh, 6)} kg/s
+    ṁc = ${rhoC} × ${qcLpm}/60000 = ${fmtID(mc, 6)} kg/s
+
+[2] Q = ṁc·cpc·(Tc,out−Tc,in)
+      = ${fmtID(mc, 6)} × ${cpC} × (${tcOut}−${tcIn}) = ${fmtID(qWatt, 2)} W
+
+[3] Th,out = Th,in − Q/(ṁh·cph)
+           = ${thIn} − ${fmtID(qWatt, 2)}/(${fmtID(mh, 6)} × ${cpH}) = ${fmtID(thOut, 3)} °C
+
+[4] ΔT₁ = ${dtFormula1} = ${dtSubst1} = ${fmtID(dt1, 3)} °C
+    ΔT₂ = ${dtFormula2} = ${dtSubst2} = ${fmtID(dt2, 3)} °C
+
+[5] LMTD = (${fmtID(dt1, 3)}−${fmtID(dt2, 3)})/ln(${fmtID(dt1, 3)}/${fmtID(dt2, 3)}) = ${fmtID(lmtd, 4)} °C
+
+[6] U = Q/(A·LMTD) = ${fmtID(qWatt, 2)}/(${area} × ${fmtID(lmtd, 4)}) = ${fmtID(uValue, 2)} W/m²·K`;
+
+            manualBox.textContent = stepsText;
+        }
+
+        function showError(msg) {
+            const alertBox = document.getElementById('alert-box');
+            const alertMsg = document.getElementById('alert-message');
+            const statusBadge = document.getElementById('status-badge');
+            const manualBox = document.getElementById('manual-steps-box');
+
+            alertMsg.textContent = msg;
+            alertBox.classList.remove('hidden');
+            statusBadge.textContent = 'Periksa Input';
+            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-400 text-rose-950';
+            manualBox.textContent = `Perhitungan dihentikan sementara:\n${msg}`;
+            resetDisplayValues();
+        }
+
+        function resetDisplayValues() {
+            document.getElementById('res-u-value').textContent = '0.00';
+            document.getElementById('res-q-watt').textContent = '0.00';
+            document.getElementById('res-q-kw').textContent = '0.000 kW';
+            document.getElementById('res-lmtd').textContent = '0.00';
+            document.getElementById('res-mc').textContent = '0.0000 kg/s';
+            document.getElementById('res-mh').textContent = '0.0000 kg/s';
+            document.getElementById('res-th-out').textContent = '0.00 °C';
+            document.getElementById('res-dt12').textContent = '0.0 / 0.0 °C';
+        }
+
+        // Isi contoh data yang sama persis dengan contoh perhitungan manual
+        function fillSampleData() {
+            document.getElementById('area').value = 0.5;
+            document.getElementById('tc_in').value = 25;
+            document.getElementById('tc_out').value = 40;
+            document.getElementById('qc_lpm').value = 4;
+            document.getElementById('rho_c').value = 997;
+            document.getElementById('cp_c').value = 4180;
+
+            document.getElementById('th_in').value = 80;
+            document.getElementById('qh_lpm').value = 5;
+            document.getElementById('rho_h').value = 995;
+            document.getElementById('cp_h').value = 4178;
+
+            setFlowType('parallel');
+        }
+
+        // Reset semua input
+        function resetForm() {
+            const ids = ['area', 'tc_in', 'tc_out', 'qc_lpm', 'rho_c', 'cp_c', 'th_in', 'qh_lpm', 'rho_h', 'cp_h'];
+            ids.forEach(id => document.getElementById(id).value = '');
+            calculate();
+        }
+
+        // Salin Langkah Perhitungan Manual
+        function copyManualSteps() {
+            const { groupName, membersText } = getGroupInfo();
+            const flowLabel = flowType === 'counter' ? 'Counter flow' : 'Parallel flow';
+            const stepsText = `Kelompok : ${groupName}\nAnggota  : ${membersText}\nAliran   : ${flowLabel}\n\n` + document.getElementById('manual-steps-box').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = stepsText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btnText = document.getElementById('copy-steps-text');
+            btnText.textContent = 'Tersalin!';
+            setTimeout(() => {
+                btnText.textContent = 'Salin Langkah';
+            }, 2000);
+        }
+
+        // Salin hasil perhitungan ke clipboard
+        function copyReport() {
+            const stepsText = "Langkah hitung (untuk dicocokkan manual)\n\n" + document.getElementById('manual-steps-box').textContent;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = stepsText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btnText = document.getElementById('copy-btn-text');
+            btnText.textContent = 'Berhasil Disalin!';
+            setTimeout(() => {
+                btnText.textContent = 'Salin Hasil Perhitungan';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
